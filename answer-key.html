@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Answer Key — Sailing 101 Study Guide</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⛵</text></svg>" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .key-item { border-bottom: 1px solid var(--border); padding: 14px 0; }
+    .key-item:last-child { border-bottom: none; }
+    .key-num { color: var(--muted); font-size: 0.78rem; font-weight: 700; }
+    .key-prompt { margin: 4px 0 8px; font-size: 0.98rem; }
+    .key-prompt .blank-marker { color: var(--blue); font-weight: 700; }
+    .key-answer { font-size: 0.95rem; color: var(--green); font-weight: 700; }
+    .key-answer .alt { color: var(--muted); font-weight: 400; font-size: 0.85rem; }
+    .key-type { display: inline-block; font-size: 0.68rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 2px 8px; margin-left: 8px; }
+    .pairs-table { margin-top: 6px; width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    .pairs-table td { padding: 3px 10px 3px 0; vertical-align: top; }
+    .pairs-table td.letter { font-weight: 700; color: var(--navy); width: 26px; }
+    .print-btn { margin-bottom: 16px; }
+    .chapter-anchor { scroll-margin-top: 14px; }
+    nav.toc { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+    nav.toc a { text-decoration: none; }
+    @media print {
+      .pill-btn, #back-link { display: none; }
+      .card { break-inside: avoid; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header class="top">
+      <h1><span class="wave">⛵</span> Answer Key</h1>
+      <div style="display:flex; gap:8px;">
+        <a class="pill-btn" href="index.html" id="back-link" style="text-decoration:none;">← Back to Study Guide</a>
+        <button class="pill-btn" onclick="window.print()">Print / Save PDF</button>
+      </div>
+    </header>
+    <p style="color:var(--muted); font-size:0.88rem; margin-top:-8px;">
+      Every question in the study guide, grouped by chapter, with its correct answer — use this to cross-check against the textbook pages/photos. Diagram-matching questions show the same image used in the app so you can verify the letter references directly.
+    </p>
+    <nav class="toc" id="toc"></nav>
+    <div id="key-body"></div>
+  </div>
+  <script src="data.js"></script>
+  <script>
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function renderBlankAnswer(q) {
+      const promptHtml = escapeHtml(q.prompt).replace(/___/g, '<span class="blank-marker">▢▢▢</span>');
+      const answerText = q.answers
+        .map((slot) => slot[0] + (slot.length > 1 ? ` <span class="alt">(also accepts: ${slot.slice(1).join(", ")})</span>` : ""))
+        .join(" &nbsp;/&nbsp; ");
+      return `
+        <div class="key-prompt">${promptHtml}</div>
+        <div class="key-answer">${answerText}</div>
+      `;
+    }
+
+    function renderMCAnswer(q) {
+      return `
+        <div class="key-prompt">${escapeHtml(q.prompt)}</div>
+        <div class="key-answer">${escapeHtml(q.options[q.correct])}</div>
+      `;
+    }
+
+    function renderMatchAnswer(q) {
+      const img = q.image ? `<div class="diagram-wrap" style="margin:10px 0;"><img src="${q.image}" alt="Diagram"></div>` : "";
+      const rows = q.pairs
+        .map((p) => `<tr><td class="letter">${escapeHtml(p.right)}</td><td>${escapeHtml(p.left)}</td></tr>`)
+        .join("");
+      return `
+        <div class="key-prompt">${escapeHtml(q.prompt)}</div>
+        ${img}
+        <table class="pairs-table"><tbody>${rows}</tbody></table>
+      `;
+    }
+
+    let html = "";
+    let toc = "";
+    SAILING_DATA.chapters.forEach((ch) => {
+      toc += `<a class="pill-btn" href="#${ch.id}">${ch.title}</a>`;
+      html += `<h2 class="section-title chapter-anchor" id="${ch.id}">${ch.title} (${ch.questions.length} questions)</h2><div class="card">`;
+      ch.questions.forEach((q, i) => {
+        let body = "";
+        if (q.type === "blank") body = renderBlankAnswer(q);
+        else if (q.type === "mc") body = renderMCAnswer(q);
+        else if (q.type === "match") body = renderMatchAnswer(q);
+        html += `
+          <div class="key-item">
+            <div class="key-num">Q${i + 1} <span class="key-type">${q.type === "match" ? "matching/diagram" : q.type === "mc" ? "multiple choice" : "fill-in-blank"}</span></div>
+            ${body}
+          </div>`;
+      });
+      html += `</div>`;
+    });
+
+    document.getElementById("toc").innerHTML = toc;
+    document.getElementById("key-body").innerHTML = html;
+  </script>
+</body>
+</html>

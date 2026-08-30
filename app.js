@@ -208,7 +208,10 @@ function renderHome() {
   root.innerHTML = `
     <header class="top">
       <h1><span class="wave">⛵</span> Sailing 101 Study Guide</h1>
-      <button class="pill-btn" id="reset-btn">Reset Progress</button>
+      <div style="display:flex; gap:8px;">
+        <a class="pill-btn" href="answer-key.html" style="text-decoration:none;">Answer Key</a>
+        <button class="pill-btn" id="reset-btn">Reset Progress</button>
+      </div>
     </header>
 
     <div class="summary-card">
