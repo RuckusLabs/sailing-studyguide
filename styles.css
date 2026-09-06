@@ -109,6 +109,40 @@ header.top h1 .wave { font-size: 1.3rem; }
 .mode-card:disabled, .mode-card.disabled { opacity: 0.5; cursor: not-allowed; }
 .mode-card:disabled:hover, .mode-card.disabled:hover { transform: none; box-shadow: none; }
 
+.format-toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.format-toggle-label {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.segmented {
+  display: inline-flex;
+  background: #e7eef3;
+  border-radius: 999px;
+  padding: 3px;
+  gap: 2px;
+}
+.segmented .segment {
+  border: none;
+  background: transparent;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+.segmented .segment.active {
+  background: #fff;
+  color: var(--navy-dark);
+  box-shadow: 0 1px 3px rgba(11,61,92,0.15);
+}
+
 h2.section-title {
   font-size: 1rem;
   text-transform: uppercase;

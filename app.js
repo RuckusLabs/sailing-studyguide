@@ -4,6 +4,7 @@
    any login. */
 
 const STORAGE_KEY = "sailing101_progress_v1";
+const FORMAT_KEY = "sailing101_answer_format_v1";
 const SESSION_SIZE = 15;
 
 // ---------- Persistence ----------
@@ -28,6 +29,27 @@ function saveProgress(progress) {
 }
 
 let PROGRESS = loadProgress();
+
+// "typed" = fill-in-the-blank questions require typing an answer.
+// "mc" = fill-in-the-blank questions are auto-converted to multiple choice
+// (matching/diagram questions are already choice-based either way).
+function loadAnswerFormat() {
+  try {
+    return localStorage.getItem(FORMAT_KEY) === "mc" ? "mc" : "typed";
+  } catch (e) {
+    return "typed";
+  }
+}
+
+function saveAnswerFormat(fmt) {
+  try {
+    localStorage.setItem(FORMAT_KEY, fmt);
+  } catch (e) {
+    console.warn("Could not save answer format preference.", e);
+  }
+}
+
+let ANSWER_FORMAT = loadAnswerFormat();
 
 function statFor(id) {
   if (!PROGRESS[id]) {
@@ -96,6 +118,39 @@ function overallMastery() {
 
 function missedCount() {
   return ALL_QUESTIONS.filter((q) => statFor(q.id).incorrect > 0 && statFor(q.id).box < 2).length;
+}
+
+// ---------- Auto-generated multiple choice for fill-in-blank questions ----------
+
+const BLANK_ANSWER_TEXTS = ALL_QUESTIONS.filter((q) => q.type === "blank").map((q) => ({
+  id: q.id,
+  chapterId: q.chapterId,
+  text: q.answers.map((slot) => slot[0]).join(", "),
+}));
+
+// Builds a 4-option multiple-choice version of a fill-in-blank question:
+// the real answer plus 3 distractors pulled from other questions' answers
+// (same chapter first, so distractors stay topically plausible).
+function buildMCForBlank(q) {
+  const correctText = q.answers.map((slot) => slot[0]).join(", ");
+  const sameChapter = shuffle(
+    BLANK_ANSWER_TEXTS.filter((a) => a.chapterId === q.chapterId && a.id !== q.id && a.text !== correctText)
+  );
+  const others = shuffle(
+    BLANK_ANSWER_TEXTS.filter((a) => a.chapterId !== q.chapterId && a.id !== q.id && a.text !== correctText)
+  );
+  const distractorPool = [...sameChapter, ...others];
+  const seen = new Set([correctText.toLowerCase()]);
+  const distractors = [];
+  for (const cand of distractorPool) {
+    const key = cand.text.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    distractors.push(cand.text);
+    if (distractors.length === 3) break;
+  }
+  const options = shuffle([correctText, ...distractors]);
+  return { ...q, options, correct: options.indexOf(correctText) };
 }
 
 function weightedSample(pool, n) {
@@ -214,6 +269,14 @@ function renderHome() {
       </div>
     </header>
 
+    <div class="format-toggle-row">
+      <span class="format-toggle-label">Answer format for fill-in-the-blank questions:</span>
+      <div class="segmented" id="format-toggle">
+        <button class="segment ${ANSWER_FORMAT === "typed" ? "active" : ""}" data-fmt="typed">⌨️ Type the Answer</button>
+        <button class="segment ${ANSWER_FORMAT === "mc" ? "active" : ""}" data-fmt="mc">🔘 Multiple Choice</button>
+      </div>
+    </div>
+
     <div class="summary-card">
       <div style="font-size:0.85rem; opacity:0.85; text-transform:uppercase; letter-spacing:.05em;">Overall Mastery</div>
       <div class="stat-row">
@@ -268,6 +331,14 @@ function renderHome() {
       showChapterMenu(chapterId);
     };
   });
+
+  document.querySelectorAll("#format-toggle .segment").forEach((btn) => {
+    btn.onclick = () => {
+      ANSWER_FORMAT = btn.dataset.fmt;
+      saveAnswerFormat(ANSWER_FORMAT);
+      render();
+    };
+  });
 }
 
 function showChapterMenu(chapterId) {
@@ -305,6 +376,7 @@ function renderQuiz() {
     <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
     <div class="card" id="question-card">
       <span class="tag ${missedBefore ? "missed" : ""}">${q.chapterTitle}${missedBefore ? " · previously missed" : ""}</span>
+      ${q.type === "blank" && ANSWER_FORMAT === "mc" ? '<span class="tag">🔘 multiple choice</span>' : ""}
       <div id="question-body"></div>
     </div>
   `;
@@ -314,7 +386,8 @@ function renderQuiz() {
   };
 
   const body = document.getElementById("question-body");
-  if (q.type === "blank") renderBlankQuestion(body, q);
+  if (q.type === "blank" && ANSWER_FORMAT === "mc") renderMCQuestion(body, buildMCForBlank(q));
+  else if (q.type === "blank") renderBlankQuestion(body, q);
   else if (q.type === "mc") renderMCQuestion(body, q);
   else if (q.type === "match") renderMatchQuestion(body, q);
 }
